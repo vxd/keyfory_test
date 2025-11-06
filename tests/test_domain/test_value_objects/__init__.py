@@ -1,0 +1,2 @@
+"""Тесты Value Objects."""
+
