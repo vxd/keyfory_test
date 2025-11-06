@@ -69,5 +69,6 @@ Thumbs.db
 
 # Project specific
 .claude_context
+CLAUDE.md
 node_modules/
 
