@@ -12,7 +12,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-keyfory_user}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-keyfory_user} -d ${POSTGRES_DB:-keyfory_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -36,6 +36,7 @@ services:
       - ./src:/app/src
       - ./tests:/app/tests
       - ./scripts:/app/scripts
+      - ./alembic:/app/alembic
     depends_on:
       postgres:
         condition: service_healthy

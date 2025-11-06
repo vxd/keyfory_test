@@ -55,10 +55,18 @@ migrate-up:  ## Применить миграции
 migrate-down:  ## Откатить миграцию
 	poetry run alembic downgrade -1
 
-db-init:  ## Инициализировать базу данных
+docker-db-init:  ## Инициализировать базу данных
 	docker-compose up -d postgres
-	sleep 5
-	poetry run alembic upgrade head
+	@echo "Ожидание готовности PostgreSQL..."
+	@until docker-compose exec postgres pg_isready -U $${POSTGRES_USER:-keyfory_user} -d $${POSTGRES_DB:-keyfory_db} > /dev/null 2>&1; do sleep 1; done
+	@mkdir -p alembic/versions
+	@touch alembic/versions/__init__.py
+	@if [ -z "$$(ls -A alembic/versions/*.py 2>/dev/null | grep -v __init__)" ]; then \
+		echo "Создание начальной миграции..."; \
+		docker-compose run --rm app poetry run alembic revision --autogenerate -m "Initial migration" || true; \
+	fi
+	@echo "Применение миграций..."
+	docker-compose run --rm app poetry run alembic upgrade head
 
 seeds:  ## Заполнить базу данных тестовыми данными
 	docker-compose exec app python -m scripts.seeds

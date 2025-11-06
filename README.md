@@ -78,7 +78,7 @@ make docker-up
 make docker-down
 
 # База данных
-make db-init
+make docker-db-init
 make seeds
 
 # Форматирование кода
