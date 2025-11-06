@@ -1,0 +1,52 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: keyfory_postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-keyfory_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-keyfory_password}
+      POSTGRES_DB: ${POSTGRES_DB:-keyfory_db}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-keyfory_user}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - keyfory_network
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: keyfory_app
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-keyfory_user}:${POSTGRES_PASSWORD:-keyfory_password}@postgres:5432/${POSTGRES_DB:-keyfory_db}
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8000}
+    ports:
+      - "${PORT:-8000}:8000"
+    volumes:
+      - ./src:/app/src
+      - ./tests:/app/tests
+      - ./scripts:/app/scripts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - keyfory_network
+    command: ["python", "-m", "granian", "--interface", "asgi", "--host", "0.0.0.0", "--port", "8000", "--reload", "src.main:app"]
+
+volumes:
+  postgres_data:
+
+networks:
+  keyfory_network:
+    driver: bridge
+
